@@ -1,3 +1,4 @@
+from .groq_client import complete, GroqError
 """Typed, bounded analytics DSL. The LLM never supplies SQL."""
 from typing import Literal
 from datetime import date
@@ -59,11 +60,11 @@ def get_plan(q,consent):
     fallback=local_query(q)
     if not consent or not os.getenv('GROQ_API_KEY'):return fallback,'local query planner'
     try:
-        import httpx
-        r=httpx.post('https://api.groq.com/openai/v1/chat/completions',headers={'Authorization':'Bearer '+os.environ['GROQ_API_KEY']},json={'model':os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'),'temperature':0,'response_format':{'type':'json_object'},'messages':[{'role':'system','content':'Convert a retail analytics question into a JSON object matching this schema. Only the question and schema are supplied. Never output SQL. '+json.dumps(QueryPlan.model_json_schema())},{'role':'user','content':q}]},timeout=12)
-        r.raise_for_status()
-        return QueryPlan.model_validate_json(r.json()['choices'][0]['message']['content']),'Groq typed planner'
-    except Exception:return fallback,'local query planner (provider unavailable or invalid)'
+        prompt='Return a JSON object matching this retail schema. Omit unspecified fields. Never generate SQL. '+json.dumps(QueryPlan.model_json_schema())
+        return QueryPlan.model_validate_json(complete(prompt,q)),'Groq typed planner'
+    except GroqError as e:return fallback,f'local query planner (Groq {e})'
+    except (ValueError,TypeError):return fallback,'local query planner (invalid Groq plan)'
+
 def execute(owner,did,plan):
     sql,args=compile_query(plan,owner,did)
     with db(owner=owner,readonly=True) as c:
@@ -103,3 +104,4 @@ def verify_rows(df,plan,rows):
             if a is not None or b is not None:return False
         elif abs(a-float(b))>.011:return False
     return True
+

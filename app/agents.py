@@ -1,3 +1,4 @@
+from .groq_client import complete, GroqError
 """Bounded analytical agent graph. An LLM can select a validated plan, never execute code or SQL."""
 import os,json,re,time
 from typing import TypedDict,Any
@@ -37,12 +38,13 @@ def plan(q,consent):
     key=os.getenv('GROQ_API_KEY')
     if not key or not consent: return fallback,'local structured router'
     try:
-        import httpx
-        r=httpx.post('https://api.groq.com/openai/v1/chat/completions',headers={'Authorization':'Bearer '+key},json={'model':os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'),'temperature':0,'messages':[{'role':'system','content':'Classify the question into exactly one intent: '+', '.join(sorted(INTENTS))+'. Return JSON with key intent. No SQL or code.'},{'role':'user','content':q}], 'response_format':{'type':'json_object'}},timeout=12); r.raise_for_status()
-        value=json.loads(r.json()['choices'][0]['message']['content'])['intent']
+        prompt='Return a JSON object with one key "intent" selected from '+', '.join(sorted(INTENTS))+'. Use comparison for revenue between two months. No SQL.'
+        value=json.loads(complete(prompt,q))['intent']
         if value in INTENTS:return value,'Groq intent classifier'
-    except Exception: pass
-    return fallback,'local router (provider unavailable or invalid)'
+        raise ValueError()
+    except GroqError as e:return fallback,f'local router (Groq {e})'
+    except (ValueError,KeyError,TypeError):return fallback,'local router (invalid Groq intent)'
+
 
 def finite(v):return np.isfinite(v)
 def records(df):return json.loads(df.to_json(orient='records',date_format='iso'))
@@ -84,7 +86,7 @@ def sql_agent(s):
     if s['intent']=='structured':
         from .queryplan import get_plan,execute
         p,mode=get_plan(s['question'],s['consent']); sql,rows=execute(s['owner'],s['dataset_id'],p)
-        out.update(sql=sql,query_plan=p.model_dump(mode='json'),query_rows=rows,mode=mode,trace=mark(s,'SQL Agent',f'Executed validated aggregate query; {len(rows)} result rows'))
+        out.update(sql=sql,query_plan=p.model_dump(mode='json'),query_rows=rows,mode=mode,trace=mark(s,'SQL Agent',f'{mode} • {len(rows)} aggregate rows'))
     return out
 def dq(s):
     q=json.loads(s['metadata']['quality']); return {'trace':mark(s,'Data Quality Agent',f"{q['valid_rows']} valid rows; {q['excluded_rows']} excluded on ingestion")}
@@ -138,3 +140,4 @@ def workflow(owner,did,question,consent=False):
         for name,fn in NODES:g.add_node(name,fn)
         g.add_edge(START,'supervisor');g.add_edge('supervisor','sql');g.add_edge('sql','quality');g.add_edge('quality','analytics');g.add_conditional_edges('analytics',lambda x:'ml' if x['intent'] in ('forecast','segment','anomaly') else 'visualization',{'ml':'ml','visualization':'visualization'});g.add_edge('ml','visualization');g.add_edge('visualization','evaluation');g.add_edge('evaluation','report');g.add_edge('report',END);state=g.compile().invoke(state);engine='LangGraph'
     return dict(state['result'],trace=state['trace'],sql=state['sql'],routing=state['mode'],engine=engine,elapsed_ms=round((time.perf_counter()-start)*1000),source=state['metadata']['name'])
+

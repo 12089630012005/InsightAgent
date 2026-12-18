@@ -31,7 +31,7 @@ services:
       INSIGHT_MANAGED_SCHEMA: "1"
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
     depends_on:
       migrate:
         condition: service_completed_successfully
