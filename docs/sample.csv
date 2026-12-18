@@ -1,0 +1,5 @@
+sale_date,category,region,customer_id,quantity,revenue
+2026-10-01,Electronics,West,C001,2,8000
+2026-10-02,Clothing,South,C002,1,1200
+2026-11-01,Electronics,West,C001,1,3600
+2026-11-02,Clothing,South,C002,2,2400

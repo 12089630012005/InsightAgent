@@ -1,0 +1,36 @@
+name: InsightAgent CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: insight
+          POSTGRES_PASSWORD: test-only-admin
+          POSTGRES_DB: insight
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U insight" --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements-advanced.txt playwright
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: python -m unittest discover -s tests -v
+      - name: PostgreSQL migration and isolation test
+        run: |
+          DATABASE_URL=postgresql://insight:test-only-admin@localhost:5432/insight APP_DB_PASSWORD=test-only-app READER_DB_PASSWORD=test-only-reader python -m app.migrate
+          DATABASE_URL=postgresql://insight_app:test-only-app@localhost:5432/insight ANALYTICS_DATABASE_URL=postgresql://insight_reader:test-only-reader@localhost:5432/insight INSIGHT_MANAGED_SCHEMA=1 JWT_SECRET=test-only-0123456789-0123456789-0123456789 PYTHONPATH=. python tests/postgres_smoke.py
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          INSIGHT_DATA_DIR=$(mktemp -d) python -m uvicorn app.main:app --port 8765 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/api/health && break; sleep 1; done
+          TEST_BASE_URL=http://127.0.0.1:8765 python tests/browser_smoke.py

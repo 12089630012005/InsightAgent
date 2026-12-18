@@ -1,0 +1,9 @@
+runtime
+.venv
+.git
+.env
+__pycache__
+tests
+
+frontend/node_modules
+artifacts
