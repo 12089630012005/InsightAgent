@@ -1,114 +1,139 @@
-# InsightAgent — Agentic AI Decision Intelligence
+# InsightAgent | Agentic AI Decision Intelligence
 
-A local-first, full-stack portfolio application that turns permitted retail data into transparent, evidence-backed analytics. Built for analysts and business managers, with a clear separation between language interpretation and deterministic calculations.
+**Turn retail data into explainable, evidence-backed business insights using natural language.**
 
-**Status:** runnable MVP. Core features have been integration-tested with SQLite and local routing. Optional PostgreSQL, LangGraph and Groq paths are implemented/configurable but not exercised in the build environment. The frontend is a dependency-free HTML/CSS/JavaScript implementation, not the initially proposed React/TypeScript stack. It does not claim production certification.
+InsightAgent is a full-stack analytics application that combines agent orchestration, constrained query planning, deterministic analytics and machine learning. It is designed to help business analysts explore data without writing SQL, while retaining visibility into the evidence behind each answer.
 
-## Quick start (Windows PowerShell)
-Install Python 3.11 or 3.12, extract the ZIP, open the InsightAgent folder in VS Code and run:
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
+![React](https://img.shields.io/badge/React-Vite-61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1)
+![LangGraph](https://img.shields.io/badge/LangGraph-Orchestration-333333)
 
-```powershell
+## Capabilities
+
+| Module | Function |
+|---|---|
+| Data workspace | CSV ingestion, validation, duplicate detection and synthetic retail demo |
+| AI analyst | Natural-language questions, typed query plans and constrained SQL |
+| Dashboard | Revenue, units, category and regional analysis |
+| Predictive analytics | Ridge regression forecasting, RFM/K-Means segmentation and Isolation Forest anomaly detection |
+| Explainability | Source query templates, evidence, charts, validation and agent traces |
+| Reporting | Downloadable Markdown reports and persisted analysis history |
+| Security | JWT authentication, scrypt password hashing, owner-scoped data and audit events |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[React / Vite workspace] --> B[FastAPI and JWT]
+    B --> C[LangGraph supervisor]
+    C --> D[Typed query planner]
+    C --> E[Predictive analytics]
+    G[Optional Groq provider] -. Consented planning .-> D
+    D --> F[Parameterized SQL compiler]
+    F --> H[(PostgreSQL or SQLite)]
+    H --> I[Independent data validation]
+    E --> I
+    I --> J[Charts and evaluation]
+    J --> K[Reports and audit history]
+    K --> A
+```
+
+The language model does not execute arbitrary SQL. A bounded planner selects supported metrics, dimensions and filters; the compiler uses fixed expressions and bound parameters. Independent Pandas calculations verify analytical results. Local routing remains available without an API key.
+
+## Technology stack
+
+- **Frontend:** React, Vite; legacy HTML/CSS/JavaScript fallback
+- **Backend:** Python, FastAPI, Pydantic
+- **Agent orchestration:** LangGraph with local fallback
+- **AI provider:** optional Groq
+- **Data:** PostgreSQL, SQLite, Pandas, NumPy
+- **ML:** scikit-learn
+- **Infrastructure:** Docker, Render
+
+## Try these questions
+
+- Top 5 categories by revenue in West
+- Total units by region from 2026-10-01 to 2026-10-31
+- Compare revenue between 2026-10 and 2026-11
+- Forecast next 30 days
+- Segment customers
+- Identify unusual sales days
+
+## Local setup
+
+Install Python 3.11 or 3.12, then run:
+
+```bash
+git clone https://github.com/12089630012005/InsightAgent.git
+cd InsightAgent
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+```
+
+Activate with `.venv\Scripts\Activate.ps1` on Windows PowerShell or `source .venv/bin/activate` on macOS/Linux.
+
+```bash
+python -m pip install -r requirements-advanced.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-If PowerShell activation is restricted, use ` .\.venv\Scripts\python.exe -m pip install -r requirements.txt ` and ` .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 `.
+Open [the local workspace](http://127.0.0.1:8000) or [interactive API docs](http://127.0.0.1:8000/docs). Register with a password of at least ten characters and select **Load retail demo**. No paid API is required.
 
-macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate`, then install dependencies and run Uvicorn as above.
+To rebuild the bundled frontend:
 
-Open **http://127.0.0.1:8000**. Open **http://127.0.0.1:8000/docs** for interactive OpenAPI documentation. Create an account with a password of at least ten characters. Select **Load retail demo**. No API key, paid account, or real company data is necessary.
+```bash
+cd frontend
+npm ci
+npm run build
+```
 
-## Try the end-to-end demo
-1. Create an account, load the synthetic dataset and view dashboard metrics.
-2. Open Ask Agent and enter: `Compare revenue between 2026-10 and 2026-11`.
-3. Review the actual evidence, chart, source SQL template, validation and agent trace.
-4. Open Predictive analytics; run forecast, customer segmentation and anomalies.
-5. Open Reports and download a report; open Activity & security for the audit trail.
-6. Open Data workspace and upload your own CSV using the template below. Use a second account to demonstrate data isolation.
+### CSV input
 
-### CSV contract
 ```csv
 sale_date,category,region,customer_id,quantity,revenue
 2026-10-01,Electronics,West,C001,2,8000
 2026-10-02,Clothing,South,C002,1,1200
 2026-11-01,Electronics,West,C001,1,3600
 ```
-Dates are normalized to UTC calendar dates; nonnegative integral quantity and finite nonnegative INR revenue are required. File limit: 8 MB / 50,000 rows. Extra columns are ignored, invalid rows and exact duplicates excluded and counted. This assumes each unique row is a distinct transaction line; provide de-duplicated source data where identical legitimate transactions exist. Revenue, not profit, is modeled. Use pseudonymous customer IDs. Legacy Excel files must be exported to CSV.
 
-## Optional advanced setup
-```powershell
-python -m pip install -r requirements-advanced.txt
-```
-This installs LangGraph, which runs the same registered nodes with conditional graph routing. Without it, the bounded Python graph executes the nodes directly. The result labels which engine was used.
+Maximum 8 MB / 50,000 rows. Use ISO dates, nonnegative integral quantities, finite nonnegative INR revenue and pseudonymous customer IDs. Exact duplicates and invalid rows are excluded and counted. Revenue is not profit.
 
-For PostgreSQL + LangGraph via Docker: copy `.env.example` to `.env`, fill POSTGRES_PASSWORD and JWT_SECRET with separate random hex strings (at least 32 chars each), and run `docker compose up --build`. The PostgreSQL URL is constructed using the hex password; don't use URL-reserved characters. The app listens locally on port 8000. Docker requires internet to fetch packages/images; the optional path needs independent verification.
+## Configuration and deployment
 
-For optional Groq-powered routing, configure environment variables `GROQ_API_KEY` and `GROQ_MODEL` on the server (the example model identifier is configurable; consult your provider's available models). In PowerShell: `$env:GROQ_API_KEY="your-key"`. The request-specific consent checkbox must be enabled. Only the question and generic intent choices are sent; never upload raw business data to the LLM. Avoid placing sensitive information in questions. Errors/invalid structured responses fall back to the local router. The provider can select only predefined intents, never generate executable SQL or Python. No key is required for core functionality.
+For local PostgreSQL, copy `.env.example` to `.env`, populate independent random secrets and use `docker compose up --build`. Review migrations and back up existing databases first.
 
-## Architecture
-- FastAPI API + same-origin browser workspace; no build step.
-- JWT HS256 session token in memory (one-hour expiration); scrypt password hashing.
-- PostgreSQL-compatible parameterized data adapter; SQLite default for easy setup.
-- Pandas and NumPy for data cleaning, aggregation and feature preparation.
-- Scikit-learn Ridge regression, K-Means and Isolation Forest.
-- Optional LangGraph orchestration and optional Groq classification.
-- 8 named agent responsibilities; conditional path avoids ML for ordinary aggregation.
-- Persisted data, runs and audit records per owner. Markdown reports show evidence.
+For hosted PostgreSQL, follow the [deployment guide](docs/DEPLOYMENT.md), including separate migration, application and read-only analytics roles where supported. Configure secrets through the hosting provider, never in source control.
 
-See [Architecture](docs/ARCHITECTURE.md), [API reference](docs/API.md), [Security](docs/SECURITY.md), [Interview guide](docs/INTERVIEW.md), [verification](docs/VERIFICATION.md).
+Optional Groq routing uses `GROQ_API_KEY` and `GROQ_MODEL`. External AI calls require request-specific consent. Do not enter sensitive information in questions.
 
-## Testing
-```shell
+**Deployment status:** Render reported a live deployment on December 19, 2026 (IST). End-to-end hosted database persistence and live Groq inference require separate verification; a successful deployment alone does not prove either.
+
+## Testing and security
+
+```bash
 python -m unittest discover -s tests -v
 node --check static/app.js
 ```
-Tests use a temporary SQLite store and no live credentials. The smoke tests cover ownership isolation, auth, invalid imports, analytical workflows, destructive request rejection and report download.
 
-## Roadmap / limitations
-This is a functioning first release, not every proposed feature. No arbitrary NL-to-SQL execution, general-purpose BI schema discovery, live external DB connector, role administration, refresh/revocation sessions, concurrent streaming, PDF output, PySpark, TensorFlow, or production deployment. SQL is deliberately generated from reviewed read-only templates; the system's language router supports only the documented retail intents and an explicit two-month YYYY-MM comparison. It cannot establish causality. The UI uses interactive controls and native charts rather than Plotly and React to avoid unavailable build dependencies. The agent trace is returned after execution, not streamed. Local rate limiting is in-memory and single process. Use a secret manager, trusted reverse proxy with TLS, backups, separate DB roles, shared rate limiter and independent security review before external exposure. Do not treat forecasts as guarantees or use real confidential enterprise records in a demo.
+The documented v2 release reports 14 passing Python tests, mocked provider tests, PostgreSQL isolation checks, a successful React build and desktop/mobile browser checks. These are historical release results, not a fresh verification of the hosted deployment.
 
-## Release 2.0 — React + LangGraph + constrained SQL
+Security design includes owner-scoped queries, parameter binding, PostgreSQL row-level security and restricted analytics roles in the managed-schema configuration, bounded imports and token expiry. SQLite uses application-level ownership checks. Production use requires independent security review, backups, centralized rate limiting and monitoring.
 
-This release includes a bundled React/Vite interface (served at /), the original
-static interface as fallback, an optional Groq typed-plan integration, stronger
-database isolation, and reproducible integration tests. No API key is required
-for local analytics. Only synthetic retail data or your explicitly uploaded
-six-column CSV is supported. It is not an arbitrary enterprise database connector.
+## Engineering documentation
 
-### Quick start (Windows PowerShell)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API.md)
+- [Security](docs/SECURITY.md)
+- [Release 2.0 engineering notes](docs/RELEASE-2.0.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Verification](docs/VERIFICATION.md)
+- [Interview guide](docs/INTERVIEW.md)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-advanced.txt
-python -m uvicorn app.main:app --reload
-```
-Open http://127.0.0.1:8000, create a local test account, and load the demo.
-The compiled frontend is already included; Node is required only to modify it.
-To rebuild: `cd frontend; npm ci; npm run build; cd ..`.
+## Scope and limitations
 
-### PostgreSQL with dedicated runtime roles
+InsightAgent is a portfolio MVP for a bounded retail schema, not a general-purpose enterprise BI platform. Forecasts are estimates, not guarantees. It does not establish causality, execute arbitrary model-generated SQL or support metrics absent from the input schema. Use synthetic or permitted non-confidential data.
 
-Copy .env.example to .env and populate four independent secrets with
-`python -c "import secrets; print(secrets.token_hex(32))"` (run separately for
-each secret). Optional GROQ_API_KEY belongs in the local .env file, never Git.
-Docker Compose loads environment variables automatically. Run
-`docker compose up --build`; the migration service creates the schema and
-restricted roles, then starts the app. Existing databases need backup and
-migration review before running this; the supplied compose is intended for a
-fresh development database.
+## Author
 
-### Example questions
-
-- Top 5 categories by revenue in West
-- Total units by region from 2026-10-01 to 2026-10-31
-- Top 10 categories by region
-- Compare revenue between 2026-10 and 2026-11
-- Forecast next 30 days
-- Segment customers
-- Identify unusual sales days
-
-See docs/RELEASE-2.0.md for architecture, threat assumptions, tests, deployment
-and limitations. See docs/DEPLOYMENT.md for publishing and infrastructure setup.
+**Nikita Rathod** — [GitHub](https://github.com/12089630012005)
