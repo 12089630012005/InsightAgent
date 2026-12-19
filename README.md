@@ -2,7 +2,34 @@
 
 Ask a sales question, inspect the numbers behind the answer and download a report. InsightAgent combines a React dashboard with a FastAPI backend, an optional Groq planner and a LangGraph workflow. Analysts can run the entire demo locally without an API key.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Model results](#model-results) · [API](docs/API.md) · [Seven-day technical walkthrough](docs/INTERVIEW.md)
+[Live demo](https://insightagent-nikita.onrender.com/) · [Quick start](#quick-start) · [Architecture](#architecture) · [Model results](#model-results) · [API](docs/API.md) · [Seven-day technical walkthrough](docs/INTERVIEW.md)
+
+[![InsightAgent retail dashboard showing 9,748 transactions, 240 customers, monthly revenue and category performance](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+
+### Explore the workspace
+
+These screenshots use the synthetic retail demo on Render. Expand a view and select the image to inspect it at full size.
+
+<details>
+<summary>Ask Agent — West revenue ranking, execution trace and SQL evidence</summary>
+
+[![Ask Agent — West revenue ranking, execution trace and SQL evidence](docs/screenshots/analysis.png)](docs/screenshots/analysis.png)
+
+</details>
+
+<details>
+<summary>Revenue forecast — 30 daily predictions and holdout error against the baseline</summary>
+
+[![Revenue forecast — 30 daily predictions and holdout error against the baseline](docs/screenshots/forecast.png)](docs/screenshots/forecast.png)
+
+</details>
+
+<details>
+<summary>Data workspace — CSV upload, validation counts and sample transactions</summary>
+
+[![Data workspace — CSV upload, validation counts and sample transactions](docs/screenshots/data.png)](docs/screenshots/data.png)
+
+</details>
 
 ## A question you can reproduce
 
